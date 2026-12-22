@@ -24,8 +24,8 @@ func message(body string,flags uintptr) uintptr {
 func quote(s string)string{return "'"+strings.ReplaceAll(s,"'","''")+"'"}
 func install() error {
  local:=os.Getenv("LOCALAPPDATA");if local==""{return fmt.Errorf("Windows LOCALAPPDATA is unavailable")}
- root:=filepath.Join(local,"Programs","ConnWatchDesktop","3.0.0")
- if message("Install ConnWatch Network 3.0.0 for this Windows user?\n\nDeveloped by ZakirUllah\n\nA desktop and Start menu shortcut will be created. Your monitoring data stays local. No administrator access or separate Python installation is needed.\n\nClose an existing ConnWatch window before continuing.\n\nInstall folder:\n"+root,0x24)!=6{return nil}
+ root:=filepath.Join(local,"Programs","ConnWatchDesktop","3.1.0")
+ if message("Install ConnWatch Network 3.1.0 for this Windows user?\n\nDeveloped by ZakirUllah\n\nA desktop and Start menu shortcut will be created. Your monitoring data stays local. No administrator access or separate Python installation is needed.\n\nClose an existing ConnWatch window before continuing.\n\nInstall folder:\n"+root,0x24)!=6{return nil}
  archive,err:=zip.NewReader(bytes.NewReader(payload),int64(len(payload)));if err!=nil{return err}
  for _,file:=range archive.File {
   name:=filepath.Clean(filepath.FromSlash(file.Name))
@@ -38,7 +38,7 @@ func install() error {
   _,e=io.Copy(output,input);input.Close();closeErr:=output.Close();if e!=nil{return e};if closeErr!=nil{return closeErr}
  }
  exe:=filepath.Join(root,"ConnWatch.exe")
- ps:=`$ErrorActionPreference='Stop';$root=`+quote(root)+`;$exe=`+quote(exe)+`;$ws=New-Object -ComObject WScript.Shell;foreach($folder in @([Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('Programs'))){$lnk=$ws.CreateShortcut((Join-Path $folder 'ConnWatch Network.lnk'));$lnk.TargetPath=$exe;$lnk.WorkingDirectory=$root;$lnk.IconLocation=$exe;$lnk.Save()};$key='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ConnWatchNetwork';New-Item -Path $key -Force|Out-Null;(@{DisplayName='ConnWatch Network';DisplayVersion='3.0.0';Publisher='ZakirUllah';InstallLocation=$root;DisplayIcon=$exe;UninstallString=('powershell.exe -NoProfile -ExecutionPolicy Bypass -File "'+(Join-Path $root 'Uninstall.ps1')+'"')}).GetEnumerator()|ForEach-Object {New-ItemProperty -Path $key -Name $_.Key -Value $_.Value -PropertyType String -Force|Out-Null}`
+ ps:=`$ErrorActionPreference='Stop';$root=`+quote(root)+`;$exe=`+quote(exe)+`;$ws=New-Object -ComObject WScript.Shell;foreach($folder in @([Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('Programs'))){$lnk=$ws.CreateShortcut((Join-Path $folder 'ConnWatch Network.lnk'));$lnk.TargetPath=$exe;$lnk.WorkingDirectory=$root;$lnk.IconLocation=$exe;$lnk.Save()};$key='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ConnWatchNetwork';New-Item -Path $key -Force|Out-Null;(@{DisplayName='ConnWatch Network';DisplayVersion='3.1.0';Publisher='ZakirUllah';InstallLocation=$root;DisplayIcon=$exe;UninstallString=('powershell.exe -NoProfile -ExecutionPolicy Bypass -File "'+(Join-Path $root 'Uninstall.ps1')+'"')}).GetEnumerator()|ForEach-Object {New-ItemProperty -Path $key -Name $_.Key -Value $_.Value -PropertyType String -Force|Out-Null}`
  // No shell handles app paths; PowerShell string values are single-quote escaped above.
  command:=exec.Command("powershell.exe","-NoProfile","-NonInteractive","-Command",ps)
  command.SysProcAttr=&syscall.SysProcAttr{HideWindow:true,CreationFlags:0x08000000}

@@ -1,32 +1,20 @@
 name: Build Windows release
-
 on:
   push:
     branches: [main]
     paths: [.github/workflows/windows-release.yml]
   workflow_dispatch:
-
 permissions:
-  contents: write
-
+  contents: read
 concurrency:
-  group: connwatch-windows-release
+  group: connwatch-release-3.1
   cancel-in-progress: false
-
 jobs:
   package:
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Remove presentation release asset
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          asset_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v3.0.0" --jq '.assets[] | select(.name == "ConnWatch-Network-Presentation.pdf") | .id')
-          if [ -n "$asset_id" ]; then
-            gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id"
-          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -34,10 +22,18 @@ jobs:
         with:
           go-version: '1.24.9'
           cache: false
-      - name: Install packaging tools
+      - name: Install build and test dependencies
         run: |
-          python -m pip install pefile
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libxcb-cursor0
+          python -m pip install -r requirements.txt pefile
           go install github.com/akavel/rsrc@v0.10.2
+      - name: Run controlled regression tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m unittest discover -s tests -v
+          python main.py --data-dir "$RUNNER_TEMP/connwatch-check" --self-check
       - name: Obtain verified Windows runtime inputs
         run: python scripts/fetch_windows_runtime.py
       - name: Build Windows GUI launcher
@@ -52,27 +48,87 @@ jobs:
         run: |
           cp ../../../build/windows-payload.zip payload.zip
           rsrc -ico ../../../assets/connwatch.ico -manifest ../app.manifest -o rsrc.syso
-          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags="-s -w -H windowsgui" -o ../../../build/ConnWatch-Network-Setup-3.0.0.exe .
-      - name: Assemble release files and checksums
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags="-s -w -H windowsgui" -o ../../../build/ConnWatch-Network-Setup-3.1.0.exe .
+      - name: Assemble release packages
         run: |
           mkdir -p build/release
-          cp build/ConnWatch-Network-Setup-3.0.0.exe build/release/
-          cp build/windows-payload.zip build/release/ConnWatch-Network-Windows-3.0.0.zip
-          git archive --format=zip --prefix=ConnWatch-Network/ HEAD -o build/release/ConnWatch-Network-Source-Kali-3.0.0.zip
+          cp build/ConnWatch-Network-Setup-3.1.0.exe build/release/
+          cp build/windows-payload.zip build/release/ConnWatch-Network-Windows-3.1.0.zip
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZIP_DEFLATED
+          import subprocess
+          names=subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
+          with ZipFile('build/release/ConnWatch-Network-Source-Kali-3.1.0.zip','w',ZIP_DEFLATED) as z:
+              for name in names:
+                  if name and not name.startswith('downloads/') and Path(name).is_file():
+                      z.write(name,Path('ConnWatch-Network')/name)
+          PY
           cd build/release
           sha256sum *.exe *.zip > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: connwatch-release-3.1
+          path: build/release/*
+          retention-days: 7
+  windows-check:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run Windows regression tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m pip install -r requirements.txt
+          python -m unittest discover -s tests -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/download-artifact@v4
+        with:
+          name: connwatch-release-3.1
+          path: packages
+      - name: Check bundled Windows GUI and Bluetooth imports without probes
+        shell: pwsh
+        run: |
+          Expand-Archive packages/ConnWatch-Network-Windows-3.1.0.zip -DestinationPath "$env:RUNNER_TEMP/ConnWatch"
+          $runtime="$env:RUNNER_TEMP/ConnWatch/runtime/python.exe"
+          & $runtime -c "from bleak import BleakScanner; import winrt.windows.devices.bluetooth.advertisement; from app.network_window import NetworkWindow; print('Bundled imports OK')"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $runtime "$env:RUNNER_TEMP/ConnWatch/application/main.py" --data-dir "$env:RUNNER_TEMP/ConnWatch-check" --self-check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  publish:
+    needs: [package, windows-check]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: connwatch-release-3.1
+          path: packages
       - name: Publish unsigned development release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cat > build/release-notes.md <<'NOTES'
-          ConnWatch Network 3.0.0 — Developed by ZakirUllah.
+          cat > release-notes.md <<'NOTES'
+          ConnWatch Network 3.1.0 — Developed by ZakirUllah.
 
-          Includes the Windows setup EXE, portable ZIP, complete Kali/Linux source and SHA-256 checksums.
+          Adds selected-device Nmap service identification, scoped XML import, candidate vulnerability review with remediation, offline NVD 2.0 catalog import, router/DHCP CSV evidence, sampled response history and opt-in Wi-Fi/Bluetooth LE awareness.
 
-          This is an unsigned development release. Windows packages are cross-compiled and packaged from this commit; native Windows installation and real-LAN acceptance remain outstanding. Linux verification is documented in docs/PUBLICATION-CHECKS.md. Only assess networks you own or are authorized to scan.
+          Includes Windows setup, portable Windows and Kali/Linux source packages with SHA-256 checksums. No presentation PDF is included. Nmap is installed separately and is not bundled. Bluetooth needs compatible hardware and OS permissions.
 
-          See the repository README for features, Windows installation, Kali setup and troubleshooting. Release checksums apply to these newly built release assets. The presentation has been removed from the distributed packages.
+          Automated Linux and Windows regression suites and the bundled Windows GUI/import self-check passed in this workflow. No neighboring LAN or radio scans run in CI. Native interactive installation, real device discovery and actual radio operation still require target-machine acceptance. Packages remain unsigned development builds.
+
+          Candidate advisories are not confirmed exploitable vulnerabilities. Network join time requires router evidence; sampled responses do not establish continuous uptime. Radio observations cannot identify every nearby powered device. See docs/ADVANCED-SECURITY.md for coverage and limitations.
           NOTES
-          gh release upload v3.0.0 build/release/* --clobber
-          gh release edit v3.0.0 --notes-file build/release-notes.md --prerelease
+          if gh release view v3.1.0 >/dev/null 2>&1; then
+            echo 'Version 3.1.0 already exists; existing release assets are preserved.'
+          else
+            gh release create v3.1.0 --target "$GITHUB_SHA" --title "ConnWatch Network 3.1.0 — Security Review" --notes-file release-notes.md --prerelease --draft packages/*
+            gh release edit v3.1.0 --draft=false
+          fi

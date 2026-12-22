@@ -42,3 +42,7 @@ Developed by ZakirUllah
 `network.db` holds network assessments. `connwatch.db` stores retained workstation evidence separately. `network-settings.ini` holds network policy/preferences. Default raw-scan retention is 90 days and the latest 500 finished scans; annotations and their journal remain after raw-scan retention.
 
 Discovery is observation-based and bounded. No remote login, credential collection, exploitation, traffic decryption or automatic blocking is implemented. The map is a logical grouping of observations rather than physical topology discovery. See [detailed usage](USAGE.md) for exact meanings and limitations.
+
+## Version 3.1 modules
+
+`security.py` handles scoped service evidence and bundled candidate rules; `advisories.py` imports bounded NVD subsets; `router_evidence.py` validates normalized router events; `nearby.py` reads OS Wi-Fi listings and BLE advertisements; `advanced_workspace.py` provides the two new GUI pages. Worker results are saved by the GUI thread. Nmap remains an optional external executable. BLE uses the pinned Bleak package and platform dependencies.

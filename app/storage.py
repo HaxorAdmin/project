@@ -95,7 +95,7 @@ def endpoint(c):return (c.protocol,c.remote_address,c.remote_port)
 def report_data(store,sid):
     session=next((s for s in store.sessions() if s['id']==sid),None)
     if not session:raise ValueError('Choose a saved session first.')
-    return {'application':'ConnWatch Workstation / Network 3.0.0','developed_by':'ZakirUllah','exported_utc':utc(),
+    return {'application':'ConnWatch Workstation / Network 3.1.0','developed_by':'ZakirUllah','exported_utc':utc(),
             'session':session,'alerts':store.alerts(sid),'scans':store.scans(sid)}
 
 def report_html(data):

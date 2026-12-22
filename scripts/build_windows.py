@@ -19,7 +19,7 @@ for wheel in (BUILD/'windows-wheels').glob('*.whl'):
 mods=['QtCore','QtGui','QtWidgets','QtPrintSupport','QtTest']
 selected=set()
 for name in all_files:
- if name.startswith(('psutil/','shiboken6/')) or '.dist-info/' in name:selected.add(name)
+ if name.startswith(('psutil/','shiboken6/','bleak/','winrt/','winrt_','typing_extensions.py')) or '.dist-info/' in name:selected.add(name)
  if name.startswith('PySide6/'):
   if name.endswith(('.py','.pyi','.typed')) and '/qml/' not in name and '/examples/' not in name:selected.add(name)
   if any(name==f'PySide6/{m}.pyd' for m in mods):selected.add(name)

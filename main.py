@@ -66,7 +66,7 @@ def main():
         window=NetworkWindow(directory,auto_detect=not args.self_check)
         if args.self_check:
             window.motion=False;window.show();app.processEvents();window.close();app.processEvents();faulthandler.cancel_dump_traceback_later()
-            if sys.stdout:print(json.dumps({'status':'passed','version':'3.0.0','imports':'ok','database':'ok','native_window':'ok','scan_probes_sent':0}))
+            if sys.stdout:print(json.dumps({'status':'passed','version':'3.1.0','imports':'ok','database':'ok','native_window':'ok','scan_probes_sent':0}))
             return 0
         window.show();window.raise_();window.activateWindow()
         logging.info('Startup stage: window shown; event loop ready')

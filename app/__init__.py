@@ -1,2 +1,2 @@
-"""ConnWatch Network 3.0.0 - Developed by ZakirUllah."""
-__version__='3.0.0'
+"""ConnWatch Network 3.1.0 - Developed by ZakirUllah."""
+__version__='3.1.0'

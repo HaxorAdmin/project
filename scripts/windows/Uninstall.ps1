@@ -1,8 +1,8 @@
 Add-Type -AssemblyName System.Windows.Forms
 $root = $PSScriptRoot
-$expected = Join-Path $env:LOCALAPPDATA 'Programs\ConnWatchDesktop\3.0.0'
+$expected = Join-Path $env:LOCALAPPDATA 'Programs\ConnWatchDesktop\3.1.0'
 if ([IO.Path]::GetFullPath($root) -ne [IO.Path]::GetFullPath($expected)) {
-    [Windows.Forms.MessageBox]::Show('This uninstaller can only remove the installed ConnWatch 3.0.0 folder.','ConnWatch') | Out-Null
+    [Windows.Forms.MessageBox]::Show('This uninstaller can only remove the installed ConnWatch 3.1.0 folder.','ConnWatch') | Out-Null
     exit 1
 }
 if ([Windows.Forms.MessageBox]::Show('Remove ConnWatch Network? Close the app first. Your saved monitoring data will be kept.','ConnWatch','YesNo','Question') -ne 'Yes') { exit }

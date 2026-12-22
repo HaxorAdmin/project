@@ -13,3 +13,5 @@ Inputs used for this release: Go 1.27.4, official CPython 3.12.10 Windows x64 em
 The Qt runtime remains dynamically loaded and replaceable; see the included third-party notices. Keeping its original directory structure is necessary for plugin and DLL lookup. The launcher deliberately opens the bundled Python runtime without a console window; it is not a system-Python installer.
 
 Release 3.0 also bundles the editable offline manufacturer-prefix snapshot and its attribution. The entry point is now `app/network_window.py` through `main.py`. Use the network acceptance checklist in this folder; source tests include retained workstation regression tests.
+
+Version 3.1 also pins Bleak 3.1.0 and includes its Windows WinRT dependencies. The release workflow now runs Linux and Windows regression suites plus a zero-probe check of the actual bundled Windows runtime before publishing v3.1.0. No presentation PDF is generated.

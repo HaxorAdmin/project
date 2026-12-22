@@ -16,6 +16,8 @@ from .widgets import label,button,icon,Table,SparkChart,stylesheet
 from .network_widgets import AnimatedCard,NetworkMap
 from .discovery import ProfileWorker,DiscoveryWorker,ScanOptions,PROFILES,parse_ports,validate_scope,utc
 from .inventory import InventoryStore,exposures,export_data,network_report,export_network
+from .advanced_workspace import AdvancedWorkspace
+from .security import services_from_web
 
 
 def panel(title=None):
@@ -42,18 +44,25 @@ class DeviceDialog(QDialog):
         super().__init__(parent);self.setWindowTitle('Device evidence • '+asset['ip']);self.resize(940,690);v=QVBoxLayout(self);v.addWidget(label(asset['label'] or asset['data'].get('hostname') or asset['ip'],'title'));v.addWidget(label('Address-based evidence. A vendor prefix or open port does not establish device identity.','muted'));tabs=QTabWidget();v.addWidget(tabs,1)
         d=asset['data'];overview=QPlainTextEdit();overview.setReadOnly(True)
         overview.setPlainText('\n'.join([f"IPv4: {asset['ip']}",f"Scope: {asset['scope']}",f"Hostname: {d.get('hostname') or 'Unavailable'}",f"MAC: {d.get('mac') or 'Unavailable'}",f"Vendor prefix: {d.get('vendor') or 'Unavailable'}",f"Role hint: {d.get('role','Unclassified')}",f"Presence: {d.get('presence')}",f"First observed (UTC): {asset['first_seen']}",f"Last observed (UTC): {asset['last_seen']}",f"Review: {asset['review']}",f"Owner: {asset['owner']}",f"Notes: {asset['notes']}",'','Evidence:','\n'.join(d.get('evidence',[])),'','Review notes:','\n'.join(exposures(d)) or 'No review items generated.']))
+        presence=store.presence_detail(asset['scope'],asset['ip'])
+        overview.appendPlainText('\nObservation timing: '+presence['label']+'\nActual network connection time: '+presence['connection_time']+'\nSampled responses are not continuous uptime. A gap, missing response or identity change resets the response window.')
         tabs.addTab(overview,'Overview')
         services=Table(['TCP port','Service hint','Observed state']);requested=set(d.get('requested_ports',[]))|{int(p) for p in d.get('ports',{})}
         from .discovery import SERVICES
         services.fill([[p,SERVICES.get(p,'TCP service'),d.get('ports',{}).get(str(p),{}).get('state','Not attempted')] for p in sorted(requested)]);tabs.addTab(services,'Services')
+        saved=store.latest_assessment(asset['scope'],asset['ip'])
+        facts=saved['data']['services'] if saved else services_from_web(d)
+        versions=Table(['TCP','Reported service','Product','Reported version','OS hint','Evidence method'])
+        versions.fill([[f['port'],f.get('name',''),f.get('product','') or 'Unknown',f.get('version','') or 'Unknown',f.get('os_hint','') or 'Unknown',f.get('method','')] for f in facts]);tabs.addTab(versions,'Service versions')
+        router=QPlainTextEdit();router.setReadOnly(True);router.setPlainText('Router-reported events are separate from discovery. DHCP lease time is not connection time. Verify MAC identity before attributing an event.\n\n'+json.dumps(store.router_events(asset['scope'],asset['ip']),indent=2));tabs.addTab(router,'Router events')
         web=QPlainTextEdit();web.setReadOnly(True);web.setPlainText(json.dumps(d.get('web',[]),indent=2));tabs.addTab(web,'Web / TLS observations')
         history=QPlainTextEdit();history.setReadOnly(True);history.setPlainText(json.dumps({'address_observations':store.history(asset['scope'],asset['ip']),'annotation_journal':store.note_history(asset['scope'],asset['ip'])},indent=2));tabs.addTab(history,'Observation history')
         raw=QPlainTextEdit();raw.setReadOnly(True);raw.setPlainText(json.dumps(d,indent=2));tabs.addTab(raw,'Raw evidence');v.addWidget(button('Close',self.accept))
 
 class NetworkWindow(QMainWindow):
-    PAGES=['Dashboard','Devices','Scan history','Change timeline','Scan settings']
-    TITLES=['Network intelligence','Device inventory','Recorded network scans','What changed on your network','Discovery policy']
-    SUBTITLES=['Discover your subnet. Investigate services. Keep the evidence.','Search observed addresses, identify owners and inspect the discovery evidence.','Every attempted address is recorded, including no-response outcomes.','Compare completed scans of the same subnet without guessing device availability.','Control scan scope, pacing, scheduling, appearance and retention.']
+    PAGES=['Dashboard','Devices','Scan history','Change timeline','Scan settings','Security review','Nearby awareness']
+    TITLES=['Network intelligence','Device inventory','Recorded network scans','What changed on your network','Discovery policy','Service security review','Nearby radio awareness']
+    SUBTITLES=['Discover your subnet. Investigate services. Keep the evidence.','Search observed addresses, identify owners and inspect the discovery evidence.','Every attempted address is recorded, including no-response outcomes.','Compare completed scans of the same subnet without guessing device availability.','Control scan scope, pacing, scheduling, appearance and retention.','Service evidence, candidate advisories and practical remediation.','Wi-Fi access points and Bluetooth LE advertisements visible to your adapters.']
     def __init__(self,directory=None,auto_detect=True):
         super().__init__();self.setWindowTitle('ConnWatch Network | Developed by ZakirUllah');self.setWindowIcon(QIcon(str(Path(__file__).resolve().parents[1]/'assets/connwatch.png')));self.resize(1500,980);self.setMinimumSize(1150,800)
         self.directory=Path(directory or QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation));self.store=InventoryStore(self.directory)
@@ -61,7 +70,8 @@ class NetworkWindow(QMainWindow):
         self.worker=None;self.profile_worker=None;self.profiles=[];self.active_scan=None;self.active_scope='';self.last_summary=None;self.running=False;self.host_window=None;self.closing=False;self.animations=[];self.result_cache={};self.refresh_pending=False;self.storage_failure=''
         self.elapsed=QTimer(self);self.elapsed.timeout.connect(self.elapsed_tick);self.repeat_timer=QTimer(self);self.repeat_timer.setSingleShot(True);self.repeat_timer.timeout.connect(self.repeat_scan)
         self.store.purge(self.settings.value('retention',90,type=int),self.settings.value('max_scans',500,type=int))
-        self.build();self.apply_theme();self.refresh_history();self.refresh_changes();self.navigate(0)
+        self.advanced=AdvancedWorkspace(self)
+        self.build();self.apply_theme();self.refresh_history();self.refresh_changes();self.advanced.refresh();self.navigate(0)
         scans=self.store.scans()
         if scans:
             self.active_scan=scans[0]['id'];self.active_scope=scans[0]['scope'];self.refresh_inventory();self.update_metrics()
@@ -72,9 +82,9 @@ class NetworkWindow(QMainWindow):
         side=QFrame();side.setObjectName('sidebar');side.setFixedWidth(222);self.sidebar=QVBoxLayout(side);self.sidebar.setContentsMargins(17,27,17,20);self.sidebar.setSpacing(7)
         self.sidebar.addWidget(label('ConnWatch','brand'));self.sidebar.addWidget(label('NETWORK INTELLIGENCE','eyebrow'));self.sidebar.addSpacing(32);self.nav=[]
         for i,name in enumerate(self.PAGES):
-            b=button('  '+name,lambda i=i:self.navigate(i),'nav');b.setCheckable(True);b.setIcon(icon(['grid','signal','list','shield','gear'][i]));self.nav.append(b);self.sidebar.addWidget(b)
+            b=button('  '+name,lambda i=i:self.navigate(i),'nav');b.setCheckable(True);b.setIcon(icon(['grid','signal','list','shield','gear','shield','signal'][i]));self.nav.append(b);self.sidebar.addWidget(b)
         self.sidebar.addSpacing(25);self.sidebar.addWidget(label('INVESTIGATION TOOLS','eyebrow'));self.sidebar.addWidget(button('Workstation inspector',self.open_host));self.sidebar.addStretch()
-        self.sidebar.addWidget(label('Developed by\nZakirUllah','muted'));self.sidebar.addWidget(label('VERSION 3.0.0','eyebrow'));shell.addWidget(side)
+        self.sidebar.addWidget(label('Developed by\nZakirUllah','muted'));self.sidebar.addWidget(label('VERSION 3.1.0','eyebrow'));shell.addWidget(side)
         area=QVBoxLayout();area.setContentsMargins(28,23,28,12);area.setSpacing(14);shell.addLayout(area,1)
         self.status_chip=label('READY TO DISCOVER','eyebrow');self.status_chip.setMinimumWidth(265);self.status_chip.setWordWrap(False);self.scan_state=label('No scan running','muted');self.export_button=button('Export assessment',self.export_dialog);self.scan_button=button('Scan network',self.toggle_scan,'primary')
         area.addLayout(row(self.status_chip,None,self.scan_state,self.export_button,self.scan_button));self.heading=label('','title');self.subtitle=label('','muted');area.addWidget(self.heading);area.addWidget(self.subtitle)
@@ -87,7 +97,7 @@ class NetworkWindow(QMainWindow):
         self.scope_hint=label('Select an adapter or enter a private subnet. No network probes are sent until you start a scan.','muted');area.addWidget(self.scope_hint)
         self.progress=QProgressBar();self.progress.setRange(0,100);self.progress.setValue(0);self.progress.setTextVisible(False);self.progress.setFixedHeight(5);area.addWidget(self.progress)
         self.stack=QStackedWidget();area.addWidget(self.stack,1)
-        for builder in [self.dashboard_page,self.devices_page,self.history_page,self.changes_page,self.settings_page]:
+        for builder in [self.dashboard_page,self.devices_page,self.history_page,self.changes_page,self.settings_page,self.advanced.security_page,self.advanced.nearby_page]:
             page=QWidget();v=QVBoxLayout(page);v.setContentsMargins(0,0,0,0);v.setSpacing(14);builder(v)
             if builder==self.dashboard_page:
                 scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setFrameShape(QFrame.NoFrame);page.setObjectName('scrollBody');scroll.setWidget(page);self.stack.addWidget(scroll)
@@ -106,8 +116,8 @@ class NetworkWindow(QMainWindow):
     def devices_page(self,v):
         self.device_search=QLineEdit();self.device_search.setPlaceholderText('Search address, hostname, vendor, MAC, port or review status...')
         self.presence_filter=QComboBox();self.presence_filter.addItems(['All presence','Responding','Neighbor observed','Not observed this scan']);self.presence_filter.currentTextChanged.connect(self.filter_devices)
-        v.addLayout(row(self.device_search,self.presence_filter,button('Inspect device',self.inspect_device),button('Edit notes',self.edit_notes)))
-        self.device_table=Table(['Name / hostname','IPv4','MAC address','Vendor prefix','Presence','Open TCP','Review']);self.device_table.setWordWrap(False);self.device_table.verticalHeader().setDefaultSectionSize(43);self.device_table.doubleClicked.connect(lambda _:self.inspect_device());self.device_search.textChanged.connect(self.device_table.proxy.set_term);v.addWidget(self.device_table,1)
+        v.addLayout(row(self.device_search,self.presence_filter,button('Inspect device',self.inspect_device),button('Edit notes',self.edit_notes),button('Service review',self.review_device)))
+        self.device_table=Table(['Name / hostname','IPv4','MAC address','Vendor prefix','Presence','Open TCP','Review','First observed (UTC)','Last observed (UTC)']);self.device_table.setWordWrap(False);self.device_table.verticalHeader().setDefaultSectionSize(43);self.device_table.doubleClicked.connect(lambda _:self.inspect_device());self.device_search.textChanged.connect(self.device_table.proxy.set_term);v.addWidget(self.device_table,1)
         v.addWidget(label('Inventory is address-based within the selected subnet. Names and vendor prefixes are observations, not guaranteed hardware identities.','muted'))
     def history_page(self,v):
         v.addLayout(row(button('Refresh',self.refresh_history),button('View scan evidence',self.view_scan),button('Use this scan in Dashboard',self.use_scan),None,button('Export selected scan',self.export_selected)))
@@ -134,7 +144,7 @@ class NetworkWindow(QMainWindow):
         self.max_scans_spin=QSpinBox();self.max_scans_spin.setRange(10,10000);self.max_scans_spin.setValue(self.settings.value('max_scans',500,type=int))
         for title,w in [('Repeat scanning',self.schedule_check),('Repeat delay',self.minutes_spin),('Animation',self.motion_check),('Theme',self.theme_combo),('Raw scan retention',self.retention_spin),('Maximum retained scans',self.max_scans_spin)]:form.addRow(title,w)
         fv.addLayout(form);fv.addLayout(row(button('Save policy',self.save_settings,'primary'),button('Open workspace',self.open_data),button('Apply retention',self.purge),None));bv.addWidget(frame)
-        bv.addWidget(label('Developed by ZakirUllah • ConnWatch Network 3.0.0','muted'));bv.addWidget(label('Discovery uses private IPv4 scopes with up to 4,094 hosts per run. No authentication attempts, credential collection, exploits, packet interception or automatic blocking are performed. Service names are port-based hints. Offline manufacturer prefixes use Wireshark’s IEEE/registry-derived database.','muted'));bv.addStretch();scroll.setWidget(body);v.addWidget(scroll)
+        bv.addWidget(label('Developed by ZakirUllah • ConnWatch Network 3.1.0','muted'));bv.addWidget(label('Discovery uses private IPv4 scopes with up to 4,094 hosts per run. No authentication attempts, credential collection, exploits, packet interception or automatic blocking are performed. Discovery service names are port-based hints. Explicit service identification records reported versions separately. Offline manufacturer prefixes use Wireshark’s IEEE/registry-derived database.','muted'));bv.addStretch();scroll.setWidget(body);v.addWidget(scroll)
     def navigate(self,index):
         for active in list(self.animations):
             active.stop()
@@ -184,6 +194,7 @@ class NetworkWindow(QMainWindow):
         else:self.start_scan()
     def start_scan(self):
         if self.worker or self.profile_worker:return
+        if self.advanced.service_worker or self.advanced.import_worker:self.error('Finish service identification or evidence import first.');return
         try:
             options=self.options();network=options.validate();self.repeat_timer.stop();self.active_scope=options.scope
             total=network.num_addresses if network.prefixlen>=31 else network.num_addresses-2
@@ -238,11 +249,12 @@ class NetworkWindow(QMainWindow):
         self.assets=self.store.devices(self.active_scope or None,self.active_scan);self.filter_devices()
         visible=[a for a in self.assets if a['current']];profile=self.store.get_scan(self.active_scan)['options'].get('profile',{}) if self.active_scan else {}
         self.map.set_devices(visible,self.active_scope,profile.get('gateway',''))
+        self.advanced.refresh()
     def filter_devices(self,*_):
         assets=getattr(self,'assets',[]);selected=self.presence_filter.currentText()
         def presence(a):return a['data'].get('presence','Unknown') if a['current'] else 'Not observed this scan'
         if selected!='All presence':assets=[a for a in assets if presence(a)==selected]
-        self.device_table.fill([[a['label'] or a['data'].get('hostname') or a['ip'],a['ip'],a['data'].get('mac') or 'Unavailable',a['data'].get('vendor') or 'Unavailable',presence(a),', '.join(str(p) for p,v in a['data'].get('ports',{}).items() if v['state']=='Open') or 'None observed',a['review']] for a in assets],assets)
+        self.device_table.fill([[a['label'] or a['data'].get('hostname') or a['ip'],a['ip'],a['data'].get('mac') or 'Unavailable',a['data'].get('vendor') or 'Unavailable',presence(a),', '.join(str(p) for p,v in a['data'].get('ports',{}).items() if v['state']=='Open') or 'None observed',a['review'],a['first_seen'],a['last_seen']] for a in assets],assets)
     def update_metrics(self):
         if not self.active_scan:return
         scan=self.store.get_scan(self.active_scan);records=list(self.result_cache.values()) if self.running else self.store.records(self.active_scan);observed=[d for d in records if d.get('presence') in ('Responding','Neighbor observed')];changes=self.store.changes(self.active_scan)
@@ -253,6 +265,10 @@ class NetworkWindow(QMainWindow):
         self.findings.setText('\n\n'.join(ip+'\n'+finding for ip,finding in focus[:4]) if focus else 'No review notes from the selected service checks. This does not establish that every device is secure.')
         self.recent_changes.fill([[c['ip'],c['kind'],c['detail']] for c in changes[:5]])
     def select_ip(self,ip):self.navigate(1);self.device_search.setText(ip)
+    def review_device(self):
+        asset=self.device_table.selected()
+        if not asset:self.error('Select an observed device first.');return
+        self.advanced.choose_asset(asset)
     def inspect_device(self):
         asset=self.device_table.selected()
         if not asset:self.error('Select an observed device address first.');return
@@ -331,6 +347,8 @@ class NetworkWindow(QMainWindow):
             self.stop_scan();self.scan_state.setText('Saving in-flight results before closing...');event.ignore();return
         if self.profile_worker:
             event.ignore();QTimer.singleShot(100,self.close);return
+        if self.advanced.close_pending():
+            event.ignore();QTimer.singleShot(150,self.close);return
         if self.host_window:
             if self.host_window.worker and self.host_window.worker.isRunning():self.host_window.stop_monitoring();event.ignore();QTimer.singleShot(200,self.close);return
             if any(any(t.isRunning() for t in d.workers) for d in self.host_window.dialogs):

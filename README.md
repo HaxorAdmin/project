@@ -2,7 +2,7 @@
 
 **Private-subnet discovery, device inventory and network evidence in a native desktop application.**
 
-**Developed by ZakirUllah** · Version 3.0.0 · Windows x64 and Kali/Linux · MIT
+**Developed by ZakirUllah** · Version 3.1.0 · Windows x64 and Kali/Linux · MIT
 
 ConnWatch helps you understand which addresses respond on your network, which selected TCP services they expose, and what changed between assessments. It detects available private IPv4 adapters and their actual netmasks, records scan evidence in SQLite, and exports reports for review.
 
@@ -10,16 +10,29 @@ ConnWatch helps you understand which addresses respond on your network, which se
 
 ## Download and run
 
-**[Download version 3.0.0 from GitHub Releases](https://github.com/HaxorAdmin/project/releases/tag/v3.0.0)**. The release includes a Windows installer, portable Windows package, Kali/Linux source and matching checksums.
+**[Download version 3.1.0 from GitHub Releases](https://github.com/HaxorAdmin/project/releases/tag/v3.1.0)**. The release includes a Windows installer, portable Windows package, Kali/Linux source and matching checksums.
 
 | Package | Choose this when | Instructions |
 | --- | --- | --- |
-| [Windows setup EXE](https://github.com/HaxorAdmin/project/releases/download/v3.0.0/ConnWatch-Network-Setup-3.0.0.exe) | You want an installed application and Start menu/desktop shortcuts | [Windows setup guide](docs/INSTALL-WINDOWS.md) |
-| [Windows portable ZIP](https://github.com/HaxorAdmin/project/releases/download/v3.0.0/ConnWatch-Network-Windows-3.0.0.zip) | You want to run from an extracted folder | [Portable setup](docs/INSTALL-WINDOWS.md#portable-edition) |
-| [Kali/Linux and complete source ZIP](https://github.com/HaxorAdmin/project/releases/download/v3.0.0/ConnWatch-Network-Source-Kali-3.0.0.zip) | You use Linux or want to inspect and edit the source | [Kali/Linux guide](docs/INSTALL-KALI.md) |
-| [SHA-256 checksums](https://github.com/HaxorAdmin/project/releases/download/v3.0.0/SHA256SUMS.txt) | You want to compare downloaded bytes | [Integrity checks](docs/INSTALL-WINDOWS.md#check-download-integrity) |
+| [Windows setup EXE](https://github.com/HaxorAdmin/project/releases/download/v3.1.0/ConnWatch-Network-Setup-3.1.0.exe) | You want an installed application and Start menu/desktop shortcuts | [Windows setup guide](docs/INSTALL-WINDOWS.md) |
+| [Windows portable ZIP](https://github.com/HaxorAdmin/project/releases/download/v3.1.0/ConnWatch-Network-Windows-3.1.0.zip) | You want to run from an extracted folder | [Portable setup](docs/INSTALL-WINDOWS.md#portable-edition) |
+| [Kali/Linux and complete source ZIP](https://github.com/HaxorAdmin/project/releases/download/v3.1.0/ConnWatch-Network-Source-Kali-3.1.0.zip) | You use Linux or want to inspect and edit the source | [Kali/Linux guide](docs/INSTALL-KALI.md) |
+| [SHA-256 checksums](https://github.com/HaxorAdmin/project/releases/download/v3.1.0/SHA256SUMS.txt) | You want to compare downloaded bytes | [Integrity checks](docs/INSTALL-WINDOWS.md#check-download-integrity) |
 
 Open the release page and select the required file under **Assets**. Windows packages include their Python/Qt runtime. The source edition requires Python 3.10+ and a graphical desktop. This is an **unsigned development release**; native Windows acceptance testing remains outstanding. See [validation](docs/VALIDATION.md) and [troubleshooting](docs/TROUBLESHOOTING.md).
+
+## New in 3.1
+
+- Selected-device Nmap service identification and scoped XML import, with reported products, versions and CPE evidence.
+- Candidate advisory review, remediation notes, recorded decisions and offline NVD 2.0 catalog import.
+- First/last seen timestamps and sampled response spans, distinct from actual network join time.
+- Normalized router/DHCP event CSV import with source, MAC and timezone-aware timestamps.
+- Explicit Wi-Fi access-point and Bluetooth LE awareness with separate saved observation history.
+- Two new native pages with background workers, progress feedback and existing reduced-motion controls.
+
+Read [Advanced security setup and coverage](docs/ADVANCED-SECURITY.md). Nmap is installed separately. Bluetooth dependencies are included, but physical hardware and OS permissions are required. Candidates are not confirmed vulnerabilities; nearby observation does not identify every powered appliance.
+
+![Security review workspace](docs/Security-Review-3.1.png)
 
 ## Features
 
@@ -57,7 +70,7 @@ python3 -m venv .venv
 .venv/bin/python main.py
 ```
 
-For a private repository, authenticate with your own GitHub account using your normal Git credential setup. Alternatively download **Code → Download ZIP** while signed in, extract it and open a terminal in the folder containing `main.py`.
+Alternatively download **Code → Download ZIP** while signed in, extract it and open a terminal in the folder containing `main.py`.
 
 The release source ZIP contains a `ConnWatch-Network` folder. Enter that folder and run the same Python commands. Later launches need only `.venv/bin/python main.py`. See the [complete Kali guide](docs/INSTALL-KALI.md), including VM networking and dependency help.
 
@@ -71,6 +84,7 @@ Only scan networks you own or have permission to assess. Scope is limited to RFC
 
 | Guide | Contents |
 | --- | --- |
+| [Advanced assessment](docs/ADVANCED-SECURITY.md) | Service versions, CVE catalogs, router events and nearby radio awareness |
 | [Windows installation](docs/INSTALL-WINDOWS.md) | Setup, portable use, source launch and integrity checks |
 | [Kali/Linux installation](docs/INSTALL-KALI.md) | Dependencies, first launch, repeat launch and VM networking |
 | [Detailed usage](docs/USAGE.md) | Profiles, evidence meanings, retention, scheduling and exports |
@@ -90,7 +104,7 @@ QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 QT_QPA_PLATFORM=offscreen .venv/bin/python main.py --data-dir /tmp/connwatch-check --self-check
 ```
 
-On Windows CMD, set `QT_QPA_PLATFORM=offscreen` first and use `.venv\Scripts\python.exe` with the same arguments. The self-check initializes the window/database and exits without sending scan probes. Linux verification for this publication is recorded in [publication checks](docs/PUBLICATION-CHECKS.md). The [Windows packaging workflow](.github/workflows/windows-release.yml) also completed successfully and published the unsigned release; it cross-compiles Windows packages and does not establish native Windows acceptance. A passing Linux suite does not establish native Windows acceptance.
+On Windows CMD, set `QT_QPA_PLATFORM=offscreen` first and use `.venv\Scripts\python.exe` with the same arguments. The self-check initializes the window/database and exits without sending scan probes. Linux verification for this publication is recorded in [publication checks](docs/PUBLICATION-CHECKS.md). The [Windows packaging workflow](.github/workflows/windows-release.yml) runs Linux/Windows regression tests and a bundled Windows import/startup check before publication. Real-device and interactive installation acceptance remain separate. A passing Linux suite does not establish native Windows acceptance.
 
 ## Data and licensing
 
