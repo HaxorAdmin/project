@@ -1,3 +1,4 @@
+test_findings_follow_selected_scope (test_advanced.AdvancedGuiTests.test_findings_follow_selected_scope) ... ok
 test_findings_search_and_details (test_advanced.AdvancedGuiTests.test_findings_search_and_details) ... ok
 test_new_pages (test_advanced.AdvancedGuiTests.test_new_pages) ... ok
 test_opt_in_blocks_radio_launch (test_advanced.AdvancedGuiTests.test_opt_in_blocks_radio_launch) ... ok
@@ -179,6 +180,6 @@ test_triage_persists (test_workstation.StoreTests.test_triage_persists) ... ok
 test_write_full_snapshot (test_workstation.StoreTests.test_write_full_snapshot) ... ok
 
 ----------------------------------------------------------------------
-Ran 179 tests in 18.644s
+Ran 180 tests in 21.801s
 
 OK

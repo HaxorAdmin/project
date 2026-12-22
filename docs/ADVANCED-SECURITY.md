@@ -33,6 +33,25 @@ No match does not mean a device is secure. Imported data is not automatically up
 
 Each finding shows evidence, limitations, reference links and a recommended action. Record **Investigating**, **Remediated**, **Accepted risk** or **False positive** with notes. These are your review decisions, not automatic proof of remediation. The review journal is retained. Candidate and service evidence is included separately from scan-time observations in JSON and assessment reports.
 
+
+### Obtain a small NVD catalog file
+
+For example, retrieve the first 200 matching public advisories for Apache HTTP Server, then select the saved JSON in **Import CVE catalog**. This is a keyword example, not a complete catalog or a query containing your network inventory.
+
+Kali/Linux:
+
+```bash
+curl --fail --get 'https://services.nvd.nist.gov/rest/json/cves/2.0' --data-urlencode 'keywordSearch=Apache HTTP Server' --data 'resultsPerPage=200' --output apache-cves.json
+```
+
+Windows PowerShell:
+
+```powershell
+Invoke-WebRequest -Uri 'https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=Apache%20HTTP%20Server&resultsPerPage=200' -OutFile apache-cves.json
+```
+
+NVD can rate-limit requests. `totalResults` may exceed this page; retrieve later pages deliberately with `startIndex=200`, `400`, etc. Imported advisories are deduplicated by CVE ID. Lower the page size if a response exceeds the import byte limit. Records without supported application-CPE/version criteria do not create matches.
+
 ## Router / DHCP event CSV
 
 Open **Security review → Router event CSV**, confirm subnet permission and select an export normalized to:

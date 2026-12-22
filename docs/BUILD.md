@@ -15,3 +15,5 @@ The Qt runtime remains dynamically loaded and replaceable; see the included thir
 Release 3.0 also bundles the editable offline manufacturer-prefix snapshot and its attribution. The entry point is now `app/network_window.py` through `main.py`. Use the network acceptance checklist in this folder; source tests include retained workstation regression tests.
 
 Version 3.1 also pins Bleak 3.1.0 and includes its Windows WinRT dependencies. The release workflow now runs Linux and Windows regression suites plus a zero-probe check of the actual bundled Windows runtime before publishing v3.1.0. No presentation PDF is generated.
+
+In 3.1, fetch runtime inputs and build on Windows (the release workflow uses a native Windows runner). Python platform dependency markers must be resolved on Windows for Bleak/WinRT. Kali/Linux application setup remains unchanged.
