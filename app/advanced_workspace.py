@@ -93,7 +93,12 @@ class AdvancedWorkspace:
         def ready(data):
             try:callback(data)
             except Exception as exc:self.window.error(str(exc))
-        worker.ready.connect(ready);worker.failed.connect(self.window.error)
+        worker.ready.connect(ready)
+        def failed(message):
+            if attribute=='radio_worker':self.radio_status.setText(message)
+            else:self.status.setText(message)
+            self.window.error(message)
+        worker.failed.connect(failed)
         def finished():
             setattr(self,attribute,None)
             if worker in self.workers:self.workers.remove(worker)

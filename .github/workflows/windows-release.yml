@@ -1,4 +1,4 @@
-# ConnWatch 3.1 native package and current setup guides
+# ConnWatch 3.1 native package with platform-aware TCP timing checks
 name: Build Windows release
 permissions:
   contents: read

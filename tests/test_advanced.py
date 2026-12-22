@@ -140,6 +140,17 @@ class AdvancedGuiTests(unittest.TestCase):
   self.window.advanced.search.setText('41773');self.assertEqual(self.window.advanced.findings.proxy.rowCount(),1);self.window.advanced.findings.selectRow(0);self.window.advanced.show_finding();self.assertIn('Recommended action',self.window.advanced.detail.toPlainText())
  def test_findings_follow_selected_scope(self):
   self.window.active_scope='192.168.60.0/24';self.window.scope_edit.setText(SCOPE);self.window.store.save_assessments(SCOPE,parse_nmap_xml(xml(),SCOPE));self.window.advanced.refresh();self.assertEqual(self.window.advanced.findings.proxy.rowCount(),2)
+ def test_radio_failure_has_honest_status(self):
+  from app.nearby import NearbyWorker
+  from PySide6.QtTest import QTest
+  import time
+  class FailingRadio(NearbyWorker):
+   def run(self):self.failed.emit('Nearby observation unavailable: adapter disabled')
+  advanced=self.window.advanced;advanced.radio_authorized.setChecked(True)
+  with patch('app.advanced_workspace.NearbyWorker',FailingRadio):advanced.observe('ble')
+  deadline=time.monotonic()+3
+  while advanced.workers and time.monotonic()<deadline:APP.processEvents();QTest.qWait(10)
+  self.assertFalse(advanced.workers);self.assertIn('unavailable',advanced.radio_status.text());self.assertFalse(advanced.radio_activity.isVisible())
  def test_radio_snapshot_display(self):
   result={'records':[{'kind':'Wi-Fi access point','name':'Lab','address':'00:11:22:33:44:55','signal':'70%','channel':'6','source':'fixture'}],'note':'Fixture only'}
   self.window.advanced.record_radio('wifi',result);self.assertEqual(self.window.advanced.radio_table.proxy.rowCount(),1);self.assertTrue(self.window.store.nearby_history())

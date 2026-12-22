@@ -3,6 +3,7 @@ test_findings_search_and_details (test_advanced.AdvancedGuiTests.test_findings_s
 test_new_pages (test_advanced.AdvancedGuiTests.test_new_pages) ... ok
 test_opt_in_blocks_radio_launch (test_advanced.AdvancedGuiTests.test_opt_in_blocks_radio_launch) ... ok
 test_opt_in_blocks_service_launch (test_advanced.AdvancedGuiTests.test_opt_in_blocks_service_launch) ... ok
+test_radio_failure_has_honest_status (test_advanced.AdvancedGuiTests.test_radio_failure_has_honest_status) ... ok
 test_radio_snapshot_display (test_advanced.AdvancedGuiTests.test_radio_snapshot_display) ... ok
 test_no_version_no_cve (test_advanced.CatalogAndRouterTests.test_no_version_no_cve) ... ok
 test_nvd_supported_range (test_advanced.CatalogAndRouterTests.test_nvd_supported_range) ... ok
@@ -180,6 +181,6 @@ test_triage_persists (test_workstation.StoreTests.test_triage_persists) ... ok
 test_write_full_snapshot (test_workstation.StoreTests.test_write_full_snapshot) ... ok
 
 ----------------------------------------------------------------------
-Ran 180 tests in 21.801s
+Ran 181 tests in 20.454s
 
 OK

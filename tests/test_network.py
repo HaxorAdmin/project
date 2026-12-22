@@ -101,7 +101,7 @@ class ProbeTests(unittest.TestCase):
             server.bind(('127.0.0.1',0));server.listen();self.assertEqual(tcp_probe('127.0.0.1',server.getsockname()[1],.2)[0],'Open')
     def test_real_tcp_refused(self):
         with socket.socket() as reserve:reserve.bind(('127.0.0.1',0));port=reserve.getsockname()[1]
-        self.assertEqual(tcp_probe('127.0.0.1',port,.2)[0],'Refused')
+        self.assertEqual(tcp_probe('127.0.0.1',port,3 if os.name=='nt' else .2)[0],'Refused')
     def test_cached_is_not_live(self):
         opts=ScanOptions('192.168.50.0/30',ports=[80],resolve=False,metadata=False)
         with patch('app.discovery.ping_once',return_value=(False,None,'No reply')),patch('app.discovery.tcp_probe',return_value=('No response',None)):
