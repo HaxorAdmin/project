@@ -19,7 +19,7 @@ ConnWatch helps you understand which addresses respond on your network, which se
 | [Kali/Linux and complete source ZIP](https://github.com/HaxorAdmin/project/releases/download/v3.1.0/ConnWatch-Network-Source-Kali-3.1.0.zip) | You use Linux or want to inspect and edit the source | [Kali/Linux guide](docs/INSTALL-KALI.md) |
 | [SHA-256 checksums](https://github.com/HaxorAdmin/project/releases/download/v3.1.0/SHA256SUMS.txt) | You want to compare downloaded bytes | [Integrity checks](docs/INSTALL-WINDOWS.md#check-download-integrity) |
 
-Open the release page and select the required file under **Assets**. Windows packages include their Python/Qt runtime. The source edition requires Python 3.10+ and a graphical desktop. This is an **unsigned development release**; native Windows acceptance testing remains outstanding. See [validation](docs/VALIDATION.md) and [troubleshooting](docs/TROUBLESHOOTING.md).
+Open the release page and select the required file under **Assets**. Windows packages include their Python/Qt runtime. The source edition requires Python 3.10+ and a graphical desktop. This is an **unsigned development release**; native Windows acceptance testing remains outstanding. See [validation](docs/VALIDATION-3.1.md) and [troubleshooting](docs/TROUBLESHOOTING.md).
 
 ## New in 3.1
 
@@ -91,7 +91,7 @@ Only scan networks you own or have permission to assess. Scope is limited to RFC
 | [Architecture](docs/ARCHITECTURE.md) | Languages, modules, storage and execution flow |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | Startup, workspace locks, Qt and network visibility |
 | [Build instructions](docs/BUILD.md) | Reproduce Windows packaging from source |
-| [Validation](docs/VALIDATION.md) | Executed checks and platform limitations |
+| [Validation](docs/VALIDATION-3.1.md) | Executed checks and platform limitations |
 | [Acceptance checklist](docs/ACCEPTANCE-CHECKLIST.md) | Manual checks on the target Windows system |
 | [Changelog](CHANGELOG.md) | Version 3.0 changes |
 
@@ -104,7 +104,7 @@ QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 QT_QPA_PLATFORM=offscreen .venv/bin/python main.py --data-dir /tmp/connwatch-check --self-check
 ```
 
-On Windows CMD, set `QT_QPA_PLATFORM=offscreen` first and use `.venv\Scripts\python.exe` with the same arguments. The self-check initializes the window/database and exits without sending scan probes. Linux verification for this publication is recorded in [publication checks](docs/PUBLICATION-CHECKS.md). The [Windows packaging workflow](.github/workflows/windows-release.yml) runs Linux/Windows regression tests and a bundled Windows import/startup check before publication. Real-device and interactive installation acceptance remain separate. A passing Linux suite does not establish native Windows acceptance.
+On Windows CMD, set `QT_QPA_PLATFORM=offscreen` first and use `.venv\Scripts\python.exe` with the same arguments. The self-check initializes the window/database and exits without sending scan probes. Linux verification for this publication is recorded in [3.1 validation](docs/VALIDATION-3.1.md). The [Windows packaging workflow](.github/workflows/windows-release.yml) runs Linux/Windows regression tests and a bundled Windows import/startup check before publication. Real-device and interactive installation acceptance remain separate. A passing Linux suite does not establish native Windows acceptance.
 
 ## Data and licensing
 
