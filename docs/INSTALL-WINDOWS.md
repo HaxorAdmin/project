@@ -1,14 +1,14 @@
 # Windows installation
 
-Developed by ZakirUllah · ConnWatch Network 3.0.0
+Developed by ZakirUllah · ConnWatch Network 3.1.0
 
 ## Windows binary availability
 
-The installer and portable ZIP are now published in [GitHub Releases](https://github.com/HaxorAdmin/project/releases/tag/v3.0.0). Download the file from **Assets**. These are unsigned packages rebuilt from source by GitHub Actions.
+The installer and portable ZIP are now published in [GitHub Releases](https://github.com/HaxorAdmin/project/releases/tag/v3.1.0). Download the file from **Assets**. These are unsigned packages rebuilt from source by GitHub Actions.
 
 ## Setup edition
 
-1. Download `ConnWatch-Network-Setup-3.0.0.exe` from [GitHub Releases](https://github.com/HaxorAdmin/project/releases/tag/v3.0.0).
+1. Download `ConnWatch-Network-Setup-3.1.0.exe` from [GitHub Releases](https://github.com/HaxorAdmin/project/releases/tag/v3.1.0).
 2. Close any earlier ConnWatch windows, including copies started from CMD.
 3. Run the setup executable normally. Do not extract the EXE with an archive utility.
 4. Complete the per-user installation and open the **ConnWatch Network** shortcut.
@@ -18,7 +18,7 @@ This package targets Windows 10/11 x64 and bundles Python/Qt. It is unsigned and
 
 ## Portable edition
 
-1. Download `ConnWatch-Network-Windows-3.0.0.zip`.
+1. Download `ConnWatch-Network-Windows-3.1.0.zip`.
 2. Right-click the ZIP, choose **Extract All**, and select a new empty folder.
 3. Open the extracted folder and double-click `ConnWatch.exe`.
 4. Keep the distributed `runtime`, `application`, notices and documentation alongside the EXE.
@@ -66,11 +66,11 @@ runtime\python.exe application\main.py --data-dir "%LOCALAPPDATA%\ConnWatch-Netw
 Open PowerShell in the download folder:
 
 ```powershell
-Get-FileHash .\ConnWatch-Network-Setup-3.0.0.exe -Algorithm SHA256
-Get-FileHash .\ConnWatch-Network-Windows-3.0.0.zip -Algorithm SHA256
+Get-FileHash .\ConnWatch-Network-Setup-3.1.0.exe -Algorithm SHA256
+Get-FileHash .\ConnWatch-Network-Windows-3.1.0.zip -Algorithm SHA256
 ```
 
-Compare the output with [the checksum manifest from the same Release](https://github.com/HaxorAdmin/project/releases/download/v3.0.0/SHA256SUMS.txt). A matching hash confirms bytes match the published manifest; it is not a trusted publisher signature.
+Compare the output with [the checksum manifest from the same Release](https://github.com/HaxorAdmin/project/releases/download/v3.1.0/SHA256SUMS.txt). A matching hash confirms bytes match the published manifest; it is not a trusted publisher signature.
 
 ## Uninstall and records
 

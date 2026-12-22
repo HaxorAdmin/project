@@ -1,6 +1,6 @@
 # Kali/Linux GUI setup
 
-Developed by ZakirUllah · ConnWatch Network 3.0.0
+Developed by ZakirUllah · ConnWatch Network 3.1.0
 
 A graphical desktop, Python 3.10+ and network access for the first dependency install are required. This is a Qt desktop application.
 
@@ -11,7 +11,7 @@ git clone https://github.com/HaxorAdmin/project.git
 cd project
 ```
 
-For this private repository, sign in using your normal Git credential setup or download **Code → Download ZIP** from GitHub while signed in. Extract and enter the folder containing `main.py`.
+This repository is public. You can clone it directly or use **Code → Download ZIP** from GitHub. Extract and enter the folder containing `main.py`.
 
 If you use the release source ZIP, extract it and enter its `ConnWatch-Network` folder instead.
 

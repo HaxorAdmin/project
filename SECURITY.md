@@ -4,4 +4,4 @@ Do not publish credentials, private databases, unredacted network inventories or
 
 Include the affected version, impact, minimal reproduction and whether the problem affects discovery boundaries, database handling, startup or report output. Use controlled test data and authorized systems.
 
-Version 3.0.0 is an unsigned development release. A matching SHA-256 manifest confirms byte equality; it does not provide a trusted code-signing identity. Native Windows acceptance status is documented in `docs/VALIDATION.md`.
+Version 3.1.0 is an unsigned development release. A matching SHA-256 manifest confirms byte equality; it does not provide a trusted code-signing identity. Native Windows acceptance status is documented in `docs/VALIDATION.md`.
