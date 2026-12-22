@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: connwatch-release-3.1
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   package:
     runs-on: ubuntu-22.04

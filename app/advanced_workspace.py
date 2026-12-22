@@ -58,7 +58,7 @@ class AdvancedWorkspace:
         if not hasattr(self,'findings'):return
         self.catalog_coverage.setText(f'Coverage: 3 bundled rules + {len(self.window.store.catalog())} imported NVD advisories. Application-CPE/version matching is partial; configuration, backports and unknown firmware remain unverified.')
         previous=self.findings.selected()
-        rows=self.window.store.security_rows(self.window.active_scope or None)
+        rows=self.window.store.security_rows(self.window.scope_edit.text().strip() or self.window.active_scope or None)
         self.findings.fill([[f['ip'],f['port'],f['id']+' · '+f['title'],f['severity'],f['status'],f['review']['status'],f['observed_at']] for f in rows],rows)
         if previous:
             key=lambda f:(f['scope'],f['ip'],f['id'],f['port'])
